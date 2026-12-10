@@ -1,7 +1,7 @@
 // Defesa da Muralha: service worker. Todos os jogos ficam no mesmo endereço (edpbro1984.github.io),
 // então este arquivo só mexe nos caches que começam com 'ddm-' e nunca apaga os dos outros jogos.
 // SUBA O NÚMERO DA VERSÃO (ddm-v2, v3…) a cada atualização (e o ?v=N dos <script> no index.html).
-const PRE='ddm-',C=PRE+'v1',CORE=['./','./index.html','./js/three.module.min.js?v=1','./js/audio.js?v=1','./js/scene.js?v=1','./js/game.js?v=1','./js/hud.js?v=1','./js/live.js?v=1','./manifest.json?v=1','./icon-192.png?v=1','./icon-512.png'];
+const PRE='ddm-',C=PRE+'v2',CORE=['./','./index.html','./js/three.module.min.js?v=2','./js/audio.js?v=2','./js/scene.js?v=2','./js/game.js?v=2','./js/hud.js?v=2','./js/live.js?v=2','./manifest.json?v=2','./icon-192.png?v=2','./icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(CORE.map(f=>c.add(new Request(f,{cache:'reload'})).catch(()=>{})))).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith(PRE)&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);
