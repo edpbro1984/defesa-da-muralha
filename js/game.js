@@ -284,7 +284,7 @@ function startWave(){G.wave++;G.phase='onda';G.killsWave=0;const boss=G.wave%5==
   if(boss)G.spawnQ.splice(Math.floor(n*.4),0,{k:'chefe',hp:HORDA*F*14*1.25});
   G.spawnRate=G.spawnQ.length/10;G.spawnT=0;
   banner(boss?`☠️ ONDA ${G.wave} · CHEFE MUTANTE`:`🧟 ONDA ${G.wave}`,boss?'#9fd45a':'#ffd34d',2.4);sfx('wave');sfx('siren');
-  if(SET.frente&&SET.cam&&(G.wave===1||G.wave%3===1))CAM.front=4.2;}
+}
 function updWaves(dt){if(G.phase==='pausa'){G.phaseT-=dt;if(G.phaseT<=0)startWave();return;}
   if(G.phase==='caiu'){G.fallT-=dt;const k=G.fallT;W3.breach.position.y=Math.max(-26,W3.breach.position.y-dt*9);W3.breach.rotation.x=Math.min(.25,W3.breach.rotation.x+dt*.08);
     if(Math.random()<dt*6)dust(rnd(-14,14),rnd(0,40),rnd(-40,0),5,4);if(G.zs.filter(z=>!z.dead).length<60&&Math.random()<dt*8)spawnZombie('comum',100).z=rnd(-120,-60);
@@ -302,6 +302,10 @@ function restartGame(){G.wave=0;G.phase='pausa';G.phaseT=5;G.wallHP=G.wallMax;G.
   CAM.fall=-1;restoreWall();resetBarriers(true);banner('🛡️ NOVA DEFESA! Prepare-se','#ffd34d',2.6);G.gbs=[];}
 /* ============================ COMBATE ============================ */
 let ZS=[];   // zumbis vivos ordenados (mais perto da muralha primeiro)
+/* formação: soldados do chão em fila lado a lado; se não couber, nova fila atrás */
+const FILA_N=28,FILA_DX=4.1,FILA_DZ=3.4;
+function layoutGround(){const a=groundSoldiers(),gz=groundZ();const n=a.length;for(let i=0;i<n;i++){const p=a[i];if(p.climb)continue;const row=Math.floor(i/FILA_N),col=i%FILA_N,inRow=Math.min(FILA_N,n-row*FILA_N);
+  p.tx=(col-(inRow-1)/2)*FILA_DX;p.tz=gz+row*FILA_DZ;p.ty=0;}}
 function groundSoldiers(){const a=[];for(const p of G.list)if(p.floor===0)a.push(p);for(const b of G.bots)a.push(b);for(const r of G.reinf)a.push(r);return a;}
 function allSoldiers(){return G.list.concat(G.bots,G.reinf);}
 function pickTarget(x,y,z,range){const n=ZS.length;if(!n)return null;const k=Math.min(n,8);for(let tries=0;tries<4;tries++){const t=ZS[Math.floor(Math.random()*Math.random()*k*(tries+1))%n];
@@ -342,7 +346,7 @@ function updFixed(dt){for(const f of FIXED){fireFixed(f,dt);const on=fixedActive
 const GQ=[];   // fila de ataques de presente (espaça os efeitos no tempo)
 function giftAttack(p,tier,count,comboN){const dmgTot=tier.dmg*count;const k=tier.k;const owner=p;const W=SCN.WALL;
   addXP(p,0);G.flash=Math.max(G.flash,.25+k*.12);G.flashC=tier.c;
-  if(k<=1){const fzz=camFront();camEvent(SCN.cx(fzz),0,fzz,2.6,2);}
+  if(k===0)camEvent(0,40,-50,3,2);else if(k===1)camEvent(0,0,-80,3,2);
   if(k===0){// .50 do parapeito: liga as super metralhadoras por uns segundos + rajada pesada
     for(const f of FIXED)if(f.k==='hmg')f.temp=Math.max(f.temp,G.time+6+Math.min(10,count*.5));
     const shots=Math.min(40,8+count*2),per=dmgTot/shots;for(let i=0;i<shots;i++)GQ.push({t:G.time+i*.07,fn:()=>{const f=pick(FIXED.filter(f=>f.k==='hmg'));const t=shootFixed(f,0);if(t){hit(t,per,owner);}else{}}});}
@@ -382,37 +386,32 @@ function updJets(dt){for(const j of MESH.jets){if(!j.on)continue;j.t+=dt;const k
     if(z>-330&&z<-60&&j.drops<12&&Math.random()<dt*12){j.drops++;projectile({k:'bomb',x0:j.x,y0:y-1,z0:z,x1:j.x+rnd(-10,10),y1:0,z1:z+20,dur:.9,arc:0,dmg:j.dmg/12,r:11,owner:j.owner,big:2.4});}
     if(k>=1){j.on=false;j.m.visible=false;}}}
 function updGQ(){for(let i=GQ.length-1;i>=0;i--){if(GQ[i].t<=G.time){const q=GQ.splice(i,1)[0];try{q.fn();}catch(e){console.error(e);}}}}
-/* ============================ CÂMERA (DRONE) ============================ */
-// drone que circula o campo de batalha: fica mais tempo alto sobre a muralha, desce rasante nas laterais
-// e passa por trás dos zumbis. Sempre olha para a ação; presente tem prioridade e leva o drone até o efeito.
-const CAM={t:0,th:0,ev:null,front:0,fall:-1,shx:0,shy:0,init:false,p:null,f:null,fz:-130,evk:0,fov:76};
-function camEvent(x,y,z,dur,prio){prio=prio||1;const e=CAM.ev;if(e&&e.prio>prio&&e.t<e.dur)return;CAM.ev={x,y,z,t:0,dur:dur||2.5,prio};}
+/* ============================ CÂMERA (DRONE AÉREO) ============================ */
+// vista aérea estilo transmissão de futebol: drone alto atrás/acima da muralha, olhando o campo todo
+// (soldados, muralha e horda). Movimento lento e suave, sem voltas. Presente tem prioridade: o drone
+// desliza até o efeito, mantém a altura e volta para a vista geral.
+const CAM={t:0,ev:null,front:0,fall:-1,shx:0,shy:0,init:false,p:null,f:null,fz:-150,evk:0,fov:62};
+function camEvent(x,y,z,dur,prio){prio=prio||1;const e=CAM.ev;if(e&&e.prio>prio&&e.t<e.dur)return;CAM.ev={x,y,z,t:0,dur:Math.max(3,(dur||2.5)+.8),prio};}
 function camFront(){let fz=-999,sum=0,n=0;for(const z of G.zs){if(z.dead)continue;if(z.z>fz)fz=z.z;if(n<40){sum+=z.z;n++;}}
   if(n===0)return -150;const avg=sum/n;return cl(lerp(fz,avg,.35),-380,-70);}
-function camClamp(v){const S=SCN,W=S.WALL;// não entra na rocha nem na muralha
-  const z=v.z,top=S.topH(cl(z,-900,60));if(v.y<top+14){const c=S.cx(z),hw=Math.max(20,S.halfW(z)-14);v.x=cl(v.x,c-hw,c+hw);}
-  v.y=Math.max(v.y,S.groundY(v.x,z)+9);if(z>W.zBase-8&&v.y<W.top+32)v.y=W.top+32;return v;}
-function updCam(dt){CAM.t+=dt;if(!CAM.init){CAM.init=true;CAM.p=new T.Vector3(0,135,25);CAM.f=new T.Vector3(0,4,-130);}
-  let fov=76;const tp=new T.Vector3(),tf=new T.Vector3();
+function updCam(dt){CAM.t+=dt;if(!CAM.init){CAM.init=true;CAM.p=new T.Vector3(0,190,60);CAM.f=new T.Vector3(0,0,-50);}
+  let fov=62;const tp=new T.Vector3(),tf=new T.Vector3();
   if(CAM.fall>=0){CAM.fall=(performance.now()-CAM.fall0)/1000;const k=ease(Math.min(1,CAM.fall/3));tp.set(lerp(CAM.p.x,46,k),lerp(CAM.p.y,112,k),lerp(CAM.p.z,-70,k));tf.set(0,20,120);
-    CAM.p.lerp(tp,1-Math.exp(-dt*2));CAM.f.lerp(tf,1-Math.exp(-dt*2));fov=74;}
-  else if(!SET.cam){tp.set(0,130,30);tf.set(0,4,-140);CAM.p.lerp(tp,1-Math.exp(-dt*2));CAM.f.lerp(tf,1-Math.exp(-dt*2));}
+    CAM.p.lerp(tp,1-Math.exp(-dt*2));CAM.f.lerp(tf,1-Math.exp(-dt*2));fov=70;}
   else{
-    CAM.fz=lerp(CAM.fz,camFront(),1-Math.exp(-dt*.6));
-    const W=SCN.WALL,fz=lerp(W.zBase-10,CAM.fz,.6);let fx=SCN.cx(fz),fy=4,fzz=fz;
-    // evento (presente/chefe): foco vai para o efeito
-    let ek=0;if(CAM.ev){const e=CAM.ev;e.t+=dt;ek=Math.min(1,e.t/.6)*Math.min(1,Math.max(0,(e.dur-e.t)/.8));if(e.t>=e.dur)CAM.ev=null;else{fx=lerp(fx,e.x,ek);fy=lerp(fy,Math.min(e.y,20),ek);fzz=lerp(fzz,e.z,ek);}}
-    CAM.evk=lerp(CAM.evk,ek,1-Math.exp(-dt*3));const E=CAM.evk;
-    // ângulo da órbita: 0 = sobre a muralha (atrás dos soldados), PI = atrás dos zumbis. Mais lento perto da muralha (≈50% do tempo lá em cima)
-    const th=CAM.th,near=(1+Math.cos(th))/2;const w=2*Math.PI/70*(1.25-0.95*near)*(1-.8*E);CAM.th=(th+w*dt)%(2*Math.PI);
-    const side=Math.abs(Math.sin(CAM.th)),back=(1-Math.cos(CAM.th))/2;
-    // altura: alto sobre a muralha, rasante (~40%) nas laterais, médio atrás dos zumbis
-    let R=lerp(140,95,side)+lerp(0,-10,back),Hh=lerp(135,30,Math.pow(side,.8));Hh=lerp(Hh,48,back*(1-side));
-    R=lerp(R,75,E);Hh=lerp(Hh,55,E);fov=lerp(lerp(78,70,side),64,E);
-    tp.set(fx+Math.sin(CAM.th)*R,Hh,fzz+Math.cos(CAM.th)*R);camClamp(tp);tf.set(fx,fy,fzz);
-    const kp=1-Math.exp(-dt*(1.1+1.4*E)),kf=1-Math.exp(-dt*(1.8+2*E));CAM.p.lerp(tp,kp);camClamp(CAM.p);CAM.f.lerp(tf,kf);}
+    CAM.fz=lerp(CAM.fz,camFront(),1-Math.exp(-dt*.4));
+    // foco: entre os soldados (frente da muralha) e a frente da horda
+    const fz=cl(lerp(-90,CAM.fz,.1),-110,-90);let fx=SCN.cx(fz)*.5,fzz=fz;
+    let ek=0;if(CAM.ev){const e=CAM.ev;e.t+=dt;ek=Math.min(1,e.t/.7)*Math.min(1,Math.max(0,(e.dur-e.t)/1));if(e.t>=e.dur)CAM.ev=null;else{fx=lerp(fx,cl(e.x,-60,60),ek);fzz=lerp(fzz,cl(e.z-40,-160,-90),ek);}}
+    CAM.evk=lerp(CAM.evk,ek,1-Math.exp(-dt*2.5));const E=CAM.evk;
+    // deriva lenta de drone: um pouco para os lados (≈50 s por ciclo), nunca sai de cima da muralha
+    const sway=Math.sin(CAM.t*2*Math.PI/50),bob=Math.sin(CAM.t*2*Math.PI/37);
+    tp.set(fx*.6+sway*20,lerp(185+bob*6,175,E),lerp(fzz+100,fzz+115,E));
+    if(tp.z<SCN.WALL.zTopB+15)tp.z=SCN.WALL.zTopB+15;
+    tf.set(fx,0,fzz);fov=lerp(70,62,E);
+    const kp=1-Math.exp(-dt*(.8+1.2*E)),kf=1-Math.exp(-dt*(1.2+1.8*E));CAM.p.lerp(tp,kp);CAM.f.lerp(tf,kf);}
   CAM.fov=lerp(CAM.fov,fov,1-Math.exp(-dt*2));
-  CAM.shx=(Math.random()-.5)*G.shake*1.6;CAM.shy=(Math.random()-.5)*G.shake*1.6;G.shake=Math.max(0,G.shake-dt*1.8);
+  CAM.shx=(Math.random()-.5)*G.shake*1.2;CAM.shy=(Math.random()-.5)*G.shake*1.2;G.shake=Math.max(0,G.shake-dt*1.8);
   CAM3.position.set(CAM.p.x+CAM.shx,CAM.p.y+CAM.shy,CAM.p.z);CAM3.lookAt(CAM.f);if(Math.abs(CAM3.fov-CAM.fov)>.05){CAM3.fov=CAM.fov;CAM3.updateProjectionMatrix();}}
 /* ============================ INSTÂNCIAS (desenha soldados e zumbis) ============================ */
 const RCOL=[.62,.78,1],SCOL=[1,1,1],BCOL=[.86,.86,.8];
@@ -444,7 +443,7 @@ function step(dt){updGQ();if(G.started){updWaves(dt);if(typeof autoSim==='functi
   ZS=G.zs.filter(z=>!z.dead);ZS.sort((a,b)=>b.z-a.z);
   updZombies(dt);for(const p of G.list)fireSoldier(p,dt);for(const b of G.bots)fireSoldier(b,dt);
   for(let i=G.reinf.length-1;i>=0;i--){const r=G.reinf[i];r.life-=dt;if(r.life<=0){dust(r.x,.5,r.z,1,3);G.reinf.splice(i,1);continue;}fireSoldier(r,dt);}
-  updFixed(dt);updProjectiles(dt);updTracers(dt);updDrones(dt);updJets(dt);updSpots();PA.update(dt);PS.update(dt);
+  layoutGround();updFixed(dt);updProjectiles(dt);updTracers(dt);updDrones(dt);updJets(dt);updSpots();PA.update(dt);PS.update(dt);
   if(G.crackStage>=2&&Math.random()<dt*(G.crackStage===3?6:2.5)){const x=rnd(-70,70);PS.emit(x,rnd(20,58),rnd(-30,-8),rnd(-1,1),rnd(3,6),rnd(-1,1),rnd(2,4),3,12,.2,.19,.18,.55);if(G.crackStage===3)PA.emit(x,rnd(20,58),rnd(-30,-8),0,rnd(2,4),0,.6,2,4,1,.5,.15,1);}
   if(typeof updHud==='function')updHud(dt);}
 function render(rdt){updCam(rdt);drawSoldiers();drawZombies(rdt);const h=R3.domElement.height;PA.mat.uniforms.uScale.value=PS.mat.uniforms.uScale.value=h*1.2/(2*Math.tan(CAM3.fov*Math.PI/360));
