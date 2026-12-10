@@ -112,10 +112,21 @@ function buildGameMeshes(){const LM=o=>new T.MeshLambertMaterial(Object.assign({
   const zm=LM({});MESH.zb=inst(zombieBody(),zm,240,true);MESH.zb.instanceColor=new T.InstancedBufferAttribute(new Float32Array(240*3).fill(1),3);
   const lg=zombieLeg();MESH.zl=inst(lg,LM({}),240,true);MESH.zr=inst(lg,LM({}),240,true);
   // chefe mutante (malhas próprias, bem maior, com espinhos)
-  {const b=new H.Batch(),M=H.M4;const g=zombieBody();b.add(g,null,'#ffffff');for(let i=0;i<7;i++)b.add(new T.ConeGeometry(.22,.9,6),M(rnd(-.5,.5),rnd(2.4,3.4),rnd(.2,.6),-.6,0,rnd(-.4,.4)),'#d9d0ff');
-    const bm=new T.MeshLambertMaterial({vertexColors:true,color:'#c49aff',emissive:'#2a0838'});const bg=new T.Group();const body=new T.Mesh(b.geo(),bm);body.castShadow=true;bg.add(body);
-    const l1=new T.Mesh(lg,bm),l2=new T.Mesh(lg,bm);l1.position.set(-.35,1.9,0);l2.position.set(.35,1.9,0);bg.add(l1,l2);
-    const eye=new T.Mesh(new T.BoxGeometry(.6,.14,.1),new T.MeshBasicMaterial({color:'#ff3030'}));eye.position.set(0,3.65,-.94);bg.add(eye);
+  {const b=new H.Batch(),M=H.M4,bx=H.box,skin='#6f8f4a',dark='#4c6334',rot='#5a2a22',bone='#d6cba3',cloth='#3b2a22',pants='#2b2f2a';
+    // corpo curvado e assimétrico, pele podre, costelas expostas, braço gigante, espinhos de osso nas costas
+    b.add(bx(1.7,1.6,1.0),M(0,2.6,-.1,.45,0,.06),skin);b.add(bx(1.5,.6,.95),M(0,1.95,0,.1,0,0),pants);
+    b.add(bx(1.0,.9,.9),M(.15,2.95,.25,.5,0,-.1),dark);b.add(bx(1.2,.35,1.02),M(0,2.25,-.18,.35,0,0),cloth);
+    for(let i=0;i<4;i++)b.add(bx(1.0-i*.08,.07,.08),M(0,2.35+i*.22,-.66+i*.03,.45,0,0),bone);
+    b.add(bx(.5,.35,.12),M(-.45,2.9,-.62,.45,0,.3),rot);b.add(bx(.35,.25,.1),M(.5,2.6,-.6,.4,0,-.2),rot);
+    b.add(bx(.78,.74,.8),M(.1,3.5,-.85,.55,.15,.2),skin);b.add(bx(.6,.26,.5),M(.1,3.12,-1.05,.3,.15,.2),dark);
+    for(let i=0;i<5;i++)b.add(bx(.08,.14,.06),M(-.2+i*.1,3.2,-1.3,.3,0,0),bone);
+    b.add(bx(.5,.5,2.1),M(-1.05,2.6,-.8,.6,.25,.2),skin);b.add(bx(.75,.6,.7),M(-1.2,2.05,-1.7,.6,.25,.2),dark);
+    for(let i=0;i<3;i++)b.add(new T.ConeGeometry(.08,.45,5),M(-1.35+i*.15,1.8,-2.05,-1.2,0,0),bone);
+    b.add(bx(.32,.32,1.6),M(.95,2.7,-.75,.35,-.2,-.15),skin);
+    for(let i=0;i<6;i++)b.add(new T.ConeGeometry(.13+.03*(i%2),.7+.15*(i%3),5),M(rnd(-.35,.35),2.6+i*.18,.45+i*.03,-.9,0,rnd(-.35,.35)),bone);
+    const bm=new T.MeshLambertMaterial({vertexColors:true,color:'#ffffff',emissive:'#0a0400'});const bg=new T.Group();const body=new T.Mesh(b.geo(),bm);body.castShadow=true;bg.add(body);
+    const lm=new T.MeshLambertMaterial({color:'#3a4030'});const l1=new T.Mesh(lg,lm),l2=new T.Mesh(lg,lm);l1.position.set(-.4,1.9,0);l2.position.set(.4,1.9,.05);l1.scale.set(1.25,1,1.2);l2.scale.set(1.1,1,1.1);bg.add(l1,l2);
+    const em=new T.MeshBasicMaterial({color:'#ffd23a'});const e1=new T.Mesh(new T.BoxGeometry(.16,.1,.06),em),e2=e1.clone();e1.position.set(-.08,3.6,-1.27);e2.position.set(.3,3.66,-1.22);bg.add(e1,e2);
     bg.scale.setScalar(ZT.chefe.sc);bg.visible=false;SC3.add(bg);MESH.boss={g:bg,l1,l2};}
   // tiros (traçantes) e projéteis
   const trG=new T.BoxGeometry(1,1,1);trG.translate(0,0,-.5);
@@ -229,7 +240,7 @@ function soldierDPS(p){return weaponOf(p.lvl).dps;}
 /* ============================ ZUMBIS ============================ */
 function spawnZombie(type,hp){const z=-300-rnd(0,30),lane=rnd(-1,1);const t=ZT[type];
   const zb={type,t,hp,max:hp,x:SCN.pathX(z)+lane*(SCN.halfW(z)-18)*.6,y:0,z,lane:rnd(-56,56),sp:t.sp*rnd(.85,1.15),ph:rnd(0,6),state:'walk',atkT:rnd(0,1),dead:0,yaw:0,boss:type==='chefe',hit:0};
-  if(zb.boss){G.boss=zb;MESH.boss.g.visible=true;banner('☠️ CHEFE MUTANTE!','#c49aff',3);sfx('boss');camEvent(zb.x,10,zb.z+60,3.5);}
+  if(zb.boss){G.boss=zb;MESH.boss.g.visible=true;banner('☠️ CHEFE MUTANTE!','#9fd45a',3);sfx('boss');camEvent(zb.x,8,zb.z,3.5,1.5);}
   G.zs.push(zb);return zb;}
 function lineAhead(z){for(const b of W3.BAR){if(b.shown>0&&z<b.z-1)return b;}return null;}   // primeira barreira viva à frente
 function updZombies(dt){const W=SCN.WALL;for(let i=G.zs.length-1;i>=0;i--){const z=G.zs[i];
@@ -272,7 +283,7 @@ function startWave(){G.wave++;G.phase='onda';G.killsWave=0;const boss=G.wave%5==
   G.spawnQ=mix.map(k=>({k,hp:Math.max(18,unit*ZT[k].hpW)}));G.spawnQ.sort(()=>Math.random()-.5);
   if(boss)G.spawnQ.splice(Math.floor(n*.4),0,{k:'chefe',hp:HORDA*F*14*1.25});
   G.spawnRate=G.spawnQ.length/10;G.spawnT=0;
-  banner(boss?`☠️ ONDA ${G.wave} · CHEFE MUTANTE`:`🧟 ONDA ${G.wave}`,boss?'#c49aff':'#ffd34d',2.4);sfx('wave');sfx('siren');
+  banner(boss?`☠️ ONDA ${G.wave} · CHEFE MUTANTE`:`🧟 ONDA ${G.wave}`,boss?'#9fd45a':'#ffd34d',2.4);sfx('wave');sfx('siren');
   if(SET.frente&&SET.cam&&(G.wave===1||G.wave%3===1))CAM.front=4.2;}
 function updWaves(dt){if(G.phase==='pausa'){G.phaseT-=dt;if(G.phaseT<=0)startWave();return;}
   if(G.phase==='caiu'){G.fallT-=dt;const k=G.fallT;W3.breach.position.y=Math.max(-26,W3.breach.position.y-dt*9);W3.breach.rotation.x=Math.min(.25,W3.breach.rotation.x+dt*.08);
@@ -298,7 +309,7 @@ function pickTarget(x,y,z,range){const n=ZS.length;if(!n)return null;const k=Mat
 function hit(t,dmg,owner){if(!t||t.dead)return 0;const d=Math.min(t.hp,dmg);t.hp-=dmg;t.hit=1;if(owner&&!owner.bot){owner.dmg+=d;const o=owner.reinf?owner.owner:owner;if(owner.reinf){o.dmg+=d;}addXP(o,d/G.avgHP*XP_KILLEQ*(t.boss?.4:1));}
   if(t.hp<=0)kill(t,owner);return d;}
 function kill(t,owner){t.dead=.001;G.killsWave++;if(owner&&!owner.bot){const o=owner.reinf?owner.owner:owner;if(o)o.kills++;}dust(t.x,1,t.z,1.2*t.t.sc,4);
-  if(t.boss){fireball(t.x,6,t.z,3,30);sfx('bigboom');banner('☠️ CHEFE MUTANTE DERROTADO!','#c49aff',2.6);G.shake=1;camEvent(t.x,6,t.z,2.5);}}
+  if(t.boss){fireball(t.x,6,t.z,3,30);sfx('bigboom');banner('☠️ CHEFE MUTANTE DERROTADO!','#9fd45a',2.6);G.shake=1;camEvent(t.x,6,t.z,2.5,1.5);}}
 function damageArea(x,z,r,dmg,owner){let tot=0;for(const t of G.zs){if(t.dead)continue;const d=Math.hypot(t.x-x,t.z-z);if(d<r+(t.t.sc-1)*1.5)tot+=hit(t,dmg*(1-.45*d/(r+1)),owner);}return tot;}
 function killSoldier(s,resp){s.dead=resp||3;s.hp=0;dust(s.x,1,s.z,1,4);}
 function fireSoldier(p,dt){if(p.dead){p.dead-=dt;if(p.dead<=0&&G.phase!=='caiu'){p.dead=0;p.hp=100;placeSoldier(p,true);dropIn(p);}return;}
@@ -331,6 +342,7 @@ function updFixed(dt){for(const f of FIXED){fireFixed(f,dt);const on=fixedActive
 const GQ=[];   // fila de ataques de presente (espaça os efeitos no tempo)
 function giftAttack(p,tier,count,comboN){const dmgTot=tier.dmg*count;const k=tier.k;const owner=p;const W=SCN.WALL;
   addXP(p,0);G.flash=Math.max(G.flash,.25+k*.12);G.flashC=tier.c;
+  if(k<=1){const fzz=camFront();camEvent(SCN.cx(fzz),0,fzz,2.6,2);}
   if(k===0){// .50 do parapeito: liga as super metralhadoras por uns segundos + rajada pesada
     for(const f of FIXED)if(f.k==='hmg')f.temp=Math.max(f.temp,G.time+6+Math.min(10,count*.5));
     const shots=Math.min(40,8+count*2),per=dmgTot/shots;for(let i=0;i<shots;i++)GQ.push({t:G.time+i*.07,fn:()=>{const f=pick(FIXED.filter(f=>f.k==='hmg'));const t=shootFixed(f,0);if(t){hit(t,per,owner);}else{}}});}
@@ -342,7 +354,7 @@ function giftAttack(p,tier,count,comboN){const dmgTot=tier.dmg*count;const k=tie
     const nh=6,nm=6,share=dmgTot/3;for(let i=0;i<nh;i++)GQ.push({t:G.time+i*.35,fn:()=>{const f=pick(FIXED.filter(f=>f.k==='howitzer'));const t=pickTarget(0,0,-80,999);const p0=tipWorld(f);
       f.head.rotation.y=t?Math.atan2(-(t.x-f.x),-(t.z-f.z)):0;projectile({k:'shell',x0:p0.x,y0:p0.y,z0:p0.z,x1:t?t.x:rnd(-40,40),y1:0,z1:t?t.z+t.sp:rnd(-220,-100),dur:1.2,arc:28,dmg:share/nh,r:10,owner,big:2.2});sfx('howitzer');muzzle(p0.x,p0.y,p0.z,4);G.shake=Math.max(G.shake,.4);}});
     for(let i=0;i<nm;i++)GQ.push({t:G.time+.2+i*.25,fn:()=>{const t=pickTarget(0,0,-60,999);const sx=rnd(-60,60);projectile({k:'missile',x0:sx,y0:SCN.WALL.t2+4,z0:-24,x1:t?t.x:rnd(-40,40),y1:1,z1:t?t.z:rnd(-200,-90),dur:.9,arc:10,dmg:share/nm,r:7,owner,big:1.4});sfx('rocket');}});
-    GQ.push({t:G.time+1.6,fn:()=>{mineField(share,owner);}});camEvent(0,0,-160,2.6);}
+    GQ.push({t:G.time+1.6,fn:()=>{mineField(share,owner);}});camEvent(0,0,-160,2.8,2);}
   else if(k===3){// bateria completa: obuseiros, foguetes, drones e holofotes
     for(const f of FIXED)if(f.floor>=2)f.temp=Math.max(f.temp,G.time+15);for(const s of W3.spots){s.cone.visible=true;s.on=G.time+9;}
     const share=dmgTot/4;const nr=24;for(let i=0;i<nr;i++)GQ.push({t:G.time+i*.11,fn:()=>{const f=pick(FIXED.filter(f=>f.k==='mlrs'));const p0=tipWorld(f);const t=pickTarget(0,0,-60,999);
@@ -350,11 +362,11 @@ function giftAttack(p,tier,count,comboN){const dmgTot=tier.dmg*count;const k=tie
     for(let i=0;i<6;i++)GQ.push({t:G.time+.5+i*.5,fn:()=>{const f=pick(FIXED.filter(f=>f.k==='howitzer'));const p0=tipWorld(f);const t=pickTarget(0,0,-60,999);projectile({k:'shell',x0:p0.x,y0:p0.y,z0:p0.z,x1:t?t.x:rnd(-40,40),y1:0,z1:t?t.z:rnd(-200,-100),dur:1.2,arc:28,dmg:share/6,r:10,owner,big:2.2});sfx('howitzer');G.shake=Math.max(G.shake,.4);}});
     for(let i=0;i<4;i++)GQ.push({t:G.time+.3+i*.4,fn:()=>{launchDrone(share/4,owner);}});
     GQ.push({t:G.time+1,fn:()=>{const t=pickTarget(0,0,-60,999);damageArea(t?t.x:0,t?t.z:-120,18,share,owner);}});
-    banner('🔦 HOLOFOTES LIGADOS · BATERIA COMPLETA','#6fd0ff',2.4);camEvent(0,0,-140,3);}
+    banner('🔦 HOLOFOTES LIGADOS · BATERIA COMPLETA','#6fd0ff',2.4);camEvent(0,0,-140,3.2,2);}
   else{// supremo: chuva de foguetes + ataque aéreo + câmera lenta
     G.slow=.35;G.slowT=2.6;G.flash=1;const share=dmgTot/2;const nr=46;for(let i=0;i<nr;i++)GQ.push({t:G.time+.4+i*.06,fn:()=>{const x=rnd(-60,60),z=rnd(-330,-70);const t=pickTarget(0,0,-60,999);
       const tx=t&&Math.random()<.6?t.x:x,tz=t&&Math.random()<.6?t.z:z;projectile({k:'rocket',x0:tx+rnd(-30,30),y0:160,z0:tz-120,x1:tx,y1:0,z1:tz,dur:1.1,arc:0,dmg:share/nr,r:8,owner,big:1.6});}});
-    GQ.push({t:G.time+.2,fn:()=>airStrike(share,owner)});sfx('jet');banner('✈️ ATAQUE AÉREO · CHUVA DE FOGUETES','#ffd34d',3);camEvent(0,0,-170,3.5);}
+    GQ.push({t:G.time+.2,fn:()=>airStrike(share,owner)});sfx('jet');banner('✈️ ATAQUE AÉREO · CHUVA DE FOGUETES','#ffd34d',3);camEvent(0,0,-170,3.8,2);}
   if(comboN>=5){G.combo={n:comboN,t:G.time,c:tier.c,p};const extra=comboN>=20?40:comboN>=15?26:comboN>=10?16:8;for(let i=0;i<extra;i++)GQ.push({t:G.time+.3+i*.05,fn:()=>{const x=rnd(-60,60),z=rnd(-260,-80);
       projectile({k:'rocket',x0:x,y0:120,z0:z-60,x1:x,y1:0,z1:z,dur:.9,arc:0,dmg:0,r:6,owner,big:1+comboN/20});}});}}
 function mineField(dmg,owner){const n=W3.mines.length,per=dmg/n;W3.mines.forEach((m,i)=>GQ.push({t:G.time+i*.04,fn:()=>{fireball(m[0],0,m[1],1.3,7);sfx('mine');damageArea(m[0],m[1],7,per,owner);hideInst(W3.mineM,i);}}));
@@ -370,18 +382,38 @@ function updJets(dt){for(const j of MESH.jets){if(!j.on)continue;j.t+=dt;const k
     if(z>-330&&z<-60&&j.drops<12&&Math.random()<dt*12){j.drops++;projectile({k:'bomb',x0:j.x,y0:y-1,z0:z,x1:j.x+rnd(-10,10),y1:0,z1:z+20,dur:.9,arc:0,dmg:j.dmg/12,r:11,owner:j.owner,big:2.4});}
     if(k>=1){j.on=false;j.m.visible=false;}}}
 function updGQ(){for(let i=GQ.length-1;i>=0;i--){if(GQ[i].t<=G.time){const q=GQ.splice(i,1)[0];try{q.fn();}catch(e){console.error(e);}}}}
-/* ============================ CÂMERA ============================ */
-// no centro da muralha, olhando o cânion; vai e volta 180° (penhasco esquerdo → cânion → penhasco direito) bem devagar
-const CAM={t:0,yaw:0,pitch:-.36,fov:80,ev:null,front:0,fall:-1,shx:0,shy:0};
-function camEvent(x,y,z,dur){CAM.ev={x,y,z,t:0,dur:dur||2.5};}
-function updCam(dt){CAM.t+=dt;if(window.__camHold!=null)CAM.t=window.__camHold;const P=96,sp=Math.sin(CAM.t*Math.PI*2/P);let yaw=SET.cam?1.08*sp:0;let pitch=SET.cam?-.38+.05*Math.abs(sp):-.38;let fov=80;
-  let px=0,py=84,pz=-8;
-  if(CAM.ev){const e=CAM.ev;e.t+=dt;const k=Math.sin(Math.min(1,e.t/e.dur)*Math.PI);const ey=Math.atan2(-(e.x-px),-(e.z-pz));const ep=Math.atan2(e.y-py,Math.hypot(e.x-px,e.z-pz));
-    yaw=lerp(yaw,ey,k*.8);pitch=lerp(pitch,cl(ep+.2,-.6,-.2),k*.5);fov=lerp(80,62,k);if(e.t>=e.dur)CAM.ev=null;}
-  if(CAM.front>0){CAM.front-=dt;const k=1-CAM.front/4.2;px=lerp(-36,36,k);py=lerp(122,112,k);pz=-300+k*30;yaw=Math.PI+lerp(.12,-.12,k);pitch=-.2;fov=70;}
-  if(CAM.fall>=0){CAM.fall=(performance.now()-CAM.fall0)/1000;const k=ease(Math.min(1,CAM.fall/3));px=lerp(0,46,k);py=lerp(84,112,k);pz=lerp(-8,-70,k);const ty=Math.atan2(-(0-46),-(120+70));yaw=lerp(0,ty,k);pitch=lerp(-.38,-.27,k);fov=74;}
+/* ============================ CÂMERA (DRONE) ============================ */
+// drone que circula o campo de batalha: fica mais tempo alto sobre a muralha, desce rasante nas laterais
+// e passa por trás dos zumbis. Sempre olha para a ação; presente tem prioridade e leva o drone até o efeito.
+const CAM={t:0,th:0,ev:null,front:0,fall:-1,shx:0,shy:0,init:false,p:null,f:null,fz:-130,evk:0,fov:76};
+function camEvent(x,y,z,dur,prio){prio=prio||1;const e=CAM.ev;if(e&&e.prio>prio&&e.t<e.dur)return;CAM.ev={x,y,z,t:0,dur:dur||2.5,prio};}
+function camFront(){let fz=-999,sum=0,n=0;for(const z of G.zs){if(z.dead)continue;if(z.z>fz)fz=z.z;if(n<40){sum+=z.z;n++;}}
+  if(n===0)return -150;const avg=sum/n;return cl(lerp(fz,avg,.35),-380,-70);}
+function camClamp(v){const S=SCN,W=S.WALL;// não entra na rocha nem na muralha
+  const z=v.z,top=S.topH(cl(z,-900,60));if(v.y<top+14){const c=S.cx(z),hw=Math.max(20,S.halfW(z)-14);v.x=cl(v.x,c-hw,c+hw);}
+  v.y=Math.max(v.y,S.groundY(v.x,z)+9);if(z>W.zBase-8&&v.y<W.top+32)v.y=W.top+32;return v;}
+function updCam(dt){CAM.t+=dt;if(!CAM.init){CAM.init=true;CAM.p=new T.Vector3(0,135,25);CAM.f=new T.Vector3(0,4,-130);}
+  let fov=76;const tp=new T.Vector3(),tf=new T.Vector3();
+  if(CAM.fall>=0){CAM.fall=(performance.now()-CAM.fall0)/1000;const k=ease(Math.min(1,CAM.fall/3));tp.set(lerp(CAM.p.x,46,k),lerp(CAM.p.y,112,k),lerp(CAM.p.z,-70,k));tf.set(0,20,120);
+    CAM.p.lerp(tp,1-Math.exp(-dt*2));CAM.f.lerp(tf,1-Math.exp(-dt*2));fov=74;}
+  else if(!SET.cam){tp.set(0,130,30);tf.set(0,4,-140);CAM.p.lerp(tp,1-Math.exp(-dt*2));CAM.f.lerp(tf,1-Math.exp(-dt*2));}
+  else{
+    CAM.fz=lerp(CAM.fz,camFront(),1-Math.exp(-dt*.6));
+    const W=SCN.WALL,fz=lerp(W.zBase-10,CAM.fz,.6);let fx=SCN.cx(fz),fy=4,fzz=fz;
+    // evento (presente/chefe): foco vai para o efeito
+    let ek=0;if(CAM.ev){const e=CAM.ev;e.t+=dt;ek=Math.min(1,e.t/.6)*Math.min(1,Math.max(0,(e.dur-e.t)/.8));if(e.t>=e.dur)CAM.ev=null;else{fx=lerp(fx,e.x,ek);fy=lerp(fy,Math.min(e.y,20),ek);fzz=lerp(fzz,e.z,ek);}}
+    CAM.evk=lerp(CAM.evk,ek,1-Math.exp(-dt*3));const E=CAM.evk;
+    // ângulo da órbita: 0 = sobre a muralha (atrás dos soldados), PI = atrás dos zumbis. Mais lento perto da muralha (≈50% do tempo lá em cima)
+    const th=CAM.th,near=(1+Math.cos(th))/2;const w=2*Math.PI/70*(1.25-0.95*near)*(1-.8*E);CAM.th=(th+w*dt)%(2*Math.PI);
+    const side=Math.abs(Math.sin(CAM.th)),back=(1-Math.cos(CAM.th))/2;
+    // altura: alto sobre a muralha, rasante (~40%) nas laterais, médio atrás dos zumbis
+    let R=lerp(140,95,side)+lerp(0,-10,back),Hh=lerp(135,30,Math.pow(side,.8));Hh=lerp(Hh,48,back*(1-side));
+    R=lerp(R,75,E);Hh=lerp(Hh,55,E);fov=lerp(lerp(78,70,side),64,E);
+    tp.set(fx+Math.sin(CAM.th)*R,Hh,fzz+Math.cos(CAM.th)*R);camClamp(tp);tf.set(fx,fy,fzz);
+    const kp=1-Math.exp(-dt*(1.1+1.4*E)),kf=1-Math.exp(-dt*(1.8+2*E));CAM.p.lerp(tp,kp);camClamp(CAM.p);CAM.f.lerp(tf,kf);}
+  CAM.fov=lerp(CAM.fov,fov,1-Math.exp(-dt*2));
   CAM.shx=(Math.random()-.5)*G.shake*1.6;CAM.shy=(Math.random()-.5)*G.shake*1.6;G.shake=Math.max(0,G.shake-dt*1.8);
-  CAM3.position.set(px+CAM.shx,py+CAM.shy,pz);CAM3.rotation.set(pitch,yaw,0,'YXZ');if(Math.abs(CAM3.fov-fov)>.05){CAM3.fov=fov;CAM3.updateProjectionMatrix();}}
+  CAM3.position.set(CAM.p.x+CAM.shx,CAM.p.y+CAM.shy,CAM.p.z);CAM3.lookAt(CAM.f);if(Math.abs(CAM3.fov-CAM.fov)>.05){CAM3.fov=CAM.fov;CAM3.updateProjectionMatrix();}}
 /* ============================ INSTÂNCIAS (desenha soldados e zumbis) ============================ */
 const RCOL=[.62,.78,1],SCOL=[1,1,1],BCOL=[.86,.86,.8];
 function drawSoldiers(){const S=allSoldiers(),m=MESH.sold;let n=0,nc=0;const gc={};for(const w of WEAPONS)gc[w.k]=0;const cap=Q.sol;
@@ -400,7 +432,7 @@ function drawZombies(dt){const mb=MESH.zb,ml=MESH.zl,mr=MESH.zr;let n=0;const ca
     n++;}
   for(const m of [mb,ml,mr]){m.count=n;m.instanceMatrix.needsUpdate=true;}mb.instanceColor.needsUpdate=true;}
 function drawBoss(z){const b=MESH.boss;b.g.visible=true;let rx=0,y=z.y;if(z.dead){rx=-Math.min(1.5,z.dead*2);}b.g.position.set(z.x,y,z.z);b.g.rotation.set(rx,Math.PI+z.yaw,0,'YXZ');
-  const sw=z.state==='walk'?Math.sin(z.ph)*.5:0;b.l1.rotation.x=sw;b.l2.rotation.x=-sw;b.g.children[0].material.emissive.setRGB(.17+z.hit*.5,.03,.22);}
+  const sw=z.state==='walk'?Math.sin(z.ph)*.5:0;b.l1.rotation.x=sw;b.l2.rotation.x=-sw;b.g.children[0].material.emissive.setRGB(.04+z.hit*.5,.015+z.hit*.1,0);}
 function updSpots(){for(const s of W3.spots){if(s.on&&G.time<s.on){s.cone.material.opacity=.12+.04*Math.sin(G.time*7);s.lamp.rotation.y=Math.sin(G.time*1.3+s.lamp.position.x)*.6;s.lamp.rotation.x=-.5;}else if(s.cone.visible){s.cone.visible=false;}}}
 /* ============================ LAÇO ============================ */
 let last=0;
