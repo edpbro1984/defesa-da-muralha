@@ -371,8 +371,17 @@ function giftAttack(p,tier,count,comboN){const dmgTot=tier.dmg*count;const k=tie
     G.slow=.35;G.slowT=2.6;G.flash=1;const share=dmgTot/2;const nr=46;for(let i=0;i<nr;i++)GQ.push({t:G.time+.4+i*.06,fn:()=>{const x=rnd(-60,60),z=rnd(-330,-70);const t=pickTarget(0,0,-60,999);
       const tx=t&&Math.random()<.6?t.x:x,tz=t&&Math.random()<.6?t.z:z;projectile({k:'rocket',x0:tx+rnd(-30,30),y0:160,z0:tz-120,x1:tx,y1:0,z1:tz,dur:1.1,arc:0,dmg:share/nr,r:8,owner,big:1.6});}});
     GQ.push({t:G.time+.2,fn:()=>airStrike(share,owner)});sfx('jet');banner('✈️ ATAQUE AÉREO · CHUVA DE FOGUETES','#ffd34d',3);camEvent(0,0,-170,3.8,2);}
+  giftWorldFX(k);
   if(comboN>=5){G.combo={n:comboN,t:G.time,c:tier.c,p};const extra=comboN>=20?40:comboN>=15?26:comboN>=10?16:8;for(let i=0;i<extra;i++)GQ.push({t:G.time+.3+i*.05,fn:()=>{const x=rnd(-60,60),z=rnd(-260,-80);
       projectile({k:'rocket',x0:x,y0:120,z0:z-60,x1:x,y1:0,z1:z,dur:.9,arc:0,dmg:0,r:6,owner,big:1+comboN/20});}});}}
+/* efeito no mundo: onda de choque em anel + coluna de luz (presentes maiores) */
+function shockRing(x,z,rad,r,g,b,n){n=n||70;for(let i=0;i<n;i++){const a=i/n*6.283;PA.emit(x+Math.cos(a)*2,1.5,z+Math.sin(a)*2,Math.cos(a)*rad,rnd(1,4),Math.sin(a)*rad,rnd(.7,1),7,2,r,g,b,1);}
+  for(let i=0;i<n*.5;i++){const a=rnd(0,6.283);PS.emit(x+Math.cos(a)*3,1,z+Math.sin(a)*3,Math.cos(a)*rad*.5,rnd(1,3),Math.sin(a)*rad*.5,rnd(1,1.8),4,10,.8,.72,.55,.5);}}
+function lightPillar(x,z,r,g,b,h){for(let i=0;i<60;i++){PA.emit(x+rnd(-3,3),rnd(0,h||90),z+rnd(-3,3),rnd(-1,1),rnd(10,30),rnd(-1,1),rnd(.6,1.2),rnd(4,9),1,r,g,b,1);}}
+function giftWorldFX(k){const t=pickTarget(0,0,-60,999),x=t?t.x:0,z=t?t.z:-150;
+  if(k===2){GQ.push({t:G.time+.9,fn:()=>{shockRing(x,z,45,1,.55,.25,60);}});}
+  else if(k===3){GQ.push({t:G.time+.6,fn:()=>{shockRing(x,z,55,.45,.85,1,80);lightPillar(x,z,.45,.85,1,110);}});}
+  else if(k===4){for(let j=0;j<3;j++)GQ.push({t:G.time+.5+j*.45,fn:()=>{shockRing(0,-160+j*25,70+j*15,1,.82,.3,90);}});GQ.push({t:G.time+.4,fn:()=>{lightPillar(0,-160,1,.85,.35,160);fireball(0,4,-160,4,30);G.shake=Math.max(G.shake,1.4);}});}}
 function mineField(dmg,owner){const n=W3.mines.length,per=dmg/n;W3.mines.forEach((m,i)=>GQ.push({t:G.time+i*.04,fn:()=>{fireball(m[0],0,m[1],1.3,7);sfx('mine');damageArea(m[0],m[1],7,per,owner);hideInst(W3.mineM,i);}}));
   GQ.push({t:G.time+n*.04+8,fn:()=>{W3.mines.forEach((m,i)=>W3.mineM.setMatrixAt(i,H.M4(m[0],.1,m[1])));W3.mineM.instanceMatrix.needsUpdate=true;}});}
 function launchDrone(dmg,owner){const d=MESH.drones.find(d=>!d.on);const t=pickTarget(0,0,-60,999);if(!d){if(t)damageArea(t.x,t.z,9,dmg,owner);return;}
@@ -388,7 +397,7 @@ function updJets(dt){for(const j of MESH.jets){if(!j.on)continue;j.t+=dt;const k
 function updGQ(){for(let i=GQ.length-1;i>=0;i--){if(GQ[i].t<=G.time){const q=GQ.splice(i,1)[0];try{q.fn();}catch(e){console.error(e);}}}}
 /* ============================ CÂMERA (DRONE AÉREO) ============================ */
 // vista aérea estilo transmissão de futebol: drone alto atrás/acima da muralha, olhando o campo todo
-// (soldados, muralha e horda). Movimento lento e suave, sem voltas. Presente tem prioridade: o drone
+// (soldados, muralha e horda). Gira 360° devagar, sempre na mesma altura. Presente tem prioridade: o drone
 // desliza até o efeito, mantém a altura e volta para a vista geral.
 const CAM={t:0,ev:null,front:0,fall:-1,shx:0,shy:0,init:false,p:null,f:null,fz:-150,evk:0,fov:62};
 function camEvent(x,y,z,dur,prio){prio=prio||1;const e=CAM.ev;if(e&&e.prio>prio&&e.t<e.dur)return;CAM.ev={x,y,z,t:0,dur:Math.max(3,(dur||2.5)+.8),prio};}
@@ -401,13 +410,12 @@ function updCam(dt){CAM.t+=dt;if(!CAM.init){CAM.init=true;CAM.p=new T.Vector3(0,
   else{
     CAM.fz=lerp(CAM.fz,camFront(),1-Math.exp(-dt*.4));
     // foco: entre os soldados (frente da muralha) e a frente da horda
-    const fz=cl(lerp(-90,CAM.fz,.1),-110,-90);let fx=SCN.cx(fz)*.5,fzz=fz;
+    const fz=cl(lerp(-90,CAM.fz,.1),-110,-90);let fx=SCN.cx(fz)*.5,fzz=fz;fx=0;
     let ek=0;if(CAM.ev){const e=CAM.ev;e.t+=dt;ek=Math.min(1,e.t/.7)*Math.min(1,Math.max(0,(e.dur-e.t)/1));if(e.t>=e.dur)CAM.ev=null;else{fx=lerp(fx,cl(e.x,-60,60),ek);fzz=lerp(fzz,cl(e.z-40,-160,-90),ek);}}
     CAM.evk=lerp(CAM.evk,ek,1-Math.exp(-dt*2.5));const E=CAM.evk;
-    // deriva lenta de drone: um pouco para os lados (≈50 s por ciclo), nunca sai de cima da muralha
-    const sway=Math.sin(CAM.t*2*Math.PI/50),bob=Math.sin(CAM.t*2*Math.PI/37);
-    tp.set(fx*.6+sway*20,lerp(185+bob*6,175,E),lerp(fzz+100,fzz+115,E));
-    if(tp.z<SCN.WALL.zTopB+15)tp.z=SCN.WALL.zTopB+15;
+    // drone gira 360° em volta do campo, sempre na mesma altura e no mesmo ângulo (≈80 s por volta); presente desacelera o giro
+    CAM.th=((CAM.th||0)+2*Math.PI/80*dt*(1-.85*E))%(2*Math.PI);const R=lerp(105,112,E),Hh=lerp(185+Math.sin(CAM.t*2*Math.PI/37)*6,175,E);
+    tp.set(fx+Math.sin(CAM.th)*R,Hh,fzz+Math.cos(CAM.th)*R);
     tf.set(fx,0,fzz);fov=lerp(70,62,E);
     const kp=1-Math.exp(-dt*(.8+1.2*E)),kf=1-Math.exp(-dt*(1.2+1.8*E));CAM.p.lerp(tp,kp);CAM.f.lerp(tf,kf);}
   CAM.fov=lerp(CAM.fov,fov,1-Math.exp(-dt*2));
