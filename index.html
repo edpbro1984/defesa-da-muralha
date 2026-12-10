@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <title>Defesa da Muralha</title>
+    <meta name="robots" content="noindex" />
+    <link rel="manifest" href="manifest.json?v=1" />
+    <link rel="icon" href="icon-192.png?v=1" />
+    <meta name="theme-color" content="#000000" />
+    <link rel="apple-touch-icon" href="icon-192.png?v=1" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400&family=Baloo+2:wght@600;800&display=swap" />
+    <style>
+      /* visual da tela de entrada, do painel ⚙ e dos botões: copiado do Luna vs Bolt (lvb-v31) */
+      :root { --sans: "Geist", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; --ease-out: cubic-bezier(.2,.9,.3,1); }
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: #fff; font-family: var(--sans); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      [hidden] { display: none !important; }
+      .x-viewport { position: fixed; inset: 0; background: #000; overflow: hidden; }
+      #gl, #hud { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; display: block; }
+      #hud { pointer-events: none; }
+      .x-gear { position: fixed; top: 10px; left: 10px; width: 48px; height: 48px; border-radius: 14px; border: 3px solid #fff; background: #3a2a14; color: #fff; font-size: 26px; cursor: pointer; z-index: 40; display: grid; place-items: center; opacity: .85; }
+      .x-gear:hover { opacity: 1; }
+      /* barra de teste (só no modo "Só testar"), igual ao Luna vs Bolt; ▾ recolhe */
+      .x-testbar { display: none; position: fixed; left: 50%; bottom: max(6px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 30; width: min(560px, calc(100vw - 12px)); flex-wrap: wrap; justify-content: center; gap: 5px; font-family: var(--sans); }
+      body.is-testmode:not(.is-entry) .x-testbar { display: flex; }
+      .x-testbar button { flex: 1 1 22%; min-width: 0; min-height: 36px; padding: 4px 3px; border-radius: 10px; border: 2px solid rgba(255,255,255,.85); color: #fff; font: 700 11px/1.1 var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; touch-action: manipulation; opacity: .9; }
+      .x-testbar button.g { background: #7a5a14; } .x-testbar button.b { background: #3d5a2a; } .x-testbar button.r { background: #8a2420; }
+      .x-testbar button:active { transform: scale(.94); opacity: 1; }
+      .x-testbar #tbHide { flex: 0 0 100%; min-height: 22px; background: rgba(0,0,0,.55); border-width: 1px; }
+      body.tb-min .x-testbar button:not(#tbHide) { display: none; }
+      /* configurações */
+      .x-panel { position: fixed; top: 0; left: 0; bottom: 0; width: min(440px, 100vw); background: rgba(18,8,32,.96); color: #fff; z-index: 50; overflow-y: auto; padding: 20px 22px 40px; font-family: var(--sans); font-size: 14px; transform: translateX(-105%); transition: transform .3s var(--ease-out, ease-out); box-shadow: 0 0 40px rgba(0,0,0,.6); user-select: text; }
+      .x-panel.is-open { transform: none; }
+      .x-panel h2 { font-family: "Baloo 2", var(--sans); font-size: 26px; margin: 0; }
+      .x-panel h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: #c9b6e4; margin: 22px 0 8px; font-weight: 600; }
+      .x-panel label { display: block; margin: 8px 0; color: #e8def5; }
+      .x-panel input[type=text], .x-panel input[type=number], .x-panel select { width: 100%; margin-top: 4px; padding: 9px 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.07); color: #fff; font: inherit; min-height: 40px; }
+      .x-panel select option { background: #1a0d2c; }
+      .x-panel .x-check { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+      .x-panel .x-check input { width: 20px; height: 20px; flex: none; }
+      .x-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .x-btn { min-height: 44px; padding: 10px 14px; border-radius: 12px; border: 0; background: #fff; color: #1c0a2e; font: 600 14px var(--sans); cursor: pointer; }
+      .x-btn--ghost { background: #3a2a52; color: #fff; border: 1px solid #6b5a85; }
+      .x-panelhead { display: flex; justify-content: space-between; align-items: center; }
+      .x-close { width: 44px; height: 44px; border-radius: 50%; border: 0; background: #3a2a52; color: #fff; font-size: 22px; cursor: pointer; }
+      .x-status { display: flex; align-items: center; gap: 8px; margin: 10px 0; }
+      .x-status i { width: 12px; height: 12px; border-radius: 50%; background: #ff3b3b; box-shadow: 0 0 8px #ff3b3b; }
+      .x-status.is-on i { background: #2ee66b; box-shadow: 0 0 8px #2ee66b; }
+      .x-panel ol { padding-left: 20px; line-height: 1.55; color: #e8def5; }
+      .x-panel a { color: #8fe1ff; }
+      .x-panel ol a { display: inline-block; min-height: 44px; min-width: 44px; line-height: 44px; }
+      .x-hint { color: #b7a6cf; font-size: 12px; margin: 6px 0 0; }
+      .x-dot { position: fixed; top: 22px; left: 66px; width: 16px; height: 16px; border-radius: 50%; background: #ff3b3b; border: 3px solid #fff; z-index: 20; }
+      .x-dot.is-on { background: #2ee66b; }
+      .x-panel input[type=range] { width: 100%; min-height: 40px; accent-color: #ffb02e; }
+      .x-log { margin-top: 8px; max-height: 220px; overflow-y: auto; padding: 8px 10px; border-radius: 10px; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.15); font: 12px/1.5 "Geist Mono", monospace; color: #d9cdea; }
+      .x-log p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .x-log[hidden] { display: none; }
+      /* toast */
+      .x-toast { position: fixed; top: 12px; right: 12px; max-width: min(320px, calc(100vw - 90px)); padding: 10px 14px; border-radius: 12px; background: #d9162f; color: #fff; border: 2px solid #fff; font: 600 13px/1.35 var(--sans); z-index: 45; box-shadow: 0 6px 20px rgba(0,0,0,.4); }
+      .x-toast[hidden] { display: none; }
+      /* tela de entrada */
+      body.is-entry .x-viewport { filter: blur(7px) brightness(.6) saturate(1.2); }
+      body.is-entry .x-gear, body.is-entry .x-dot { visibility: hidden; }
+      .x-gear, .x-dot { transition: opacity .4s; }
+      body.ui-idle .x-gear, body.ui-idle .x-dot { opacity: 0; pointer-events: none; }
+      .x-entry { position: fixed; inset: 0; z-index: 60; overflow-y: auto; display: flex; flex-direction: column; align-items: center; padding: max(24px, 5vh) 18px 32px; background: radial-gradient(80% 50% at 0% 0%, rgba(255,176,46,.42), transparent 70%), radial-gradient(80% 50% at 100% 100%, rgba(120,150,70,.45), transparent 70%), rgba(20,8,4,.45); color: #fff; text-align: center; }
+      .x-entry[hidden] { display: none; }
+      .x-entry__inner { width: 100%; max-width: 460px; margin: auto 0; }
+      .x-entry h1 { margin: 0; font: 800 clamp(34px, 10vw, 58px)/1.02 "Baloo 2", var(--sans); letter-spacing: .5px; filter: drop-shadow(0 5px 0 #1c0a2e); }
+      .x-entry h1 .x-em { display: inline-block; }
+      .x-grad { background: linear-gradient(90deg, #ffb02e 0%, #ffe48a 35%, #e8dcc0 65%, #b9d77a 100%); -webkit-background-clip: text; background-clip: text; color: #ffe48a; -webkit-text-fill-color: transparent; -webkit-text-stroke: 3px #1c0a2e; paint-order: stroke fill; }
+      .x-entry__sub { margin: 14px auto 22px; max-width: 380px; font: 600 17px/1.4 "Baloo 2", var(--sans); color: #f6ecff; text-shadow: 0 2px 0 rgba(28,10,46,.6); }
+      .x-card { text-align: left; padding: 20px 18px; border-radius: 26px; background: rgba(28,10,46,.78); border: 3px solid rgba(255,255,255,.85); box-shadow: 0 10px 0 rgba(28,10,46,.5); font-family: var(--sans); }
+      .x-card label { display: block; margin: 0 0 14px; font: 600 14px var(--sans); color: #f0e6ff; }
+      .x-field { display: flex; gap: 8px; margin-top: 6px; }
+      .x-field input { flex: 1; min-width: 0; min-height: 48px; padding: 10px 14px; border-radius: 14px; border: 2px solid rgba(255,255,255,.3); background: rgba(255,255,255,.1); color: #fff; font: 400 16px var(--sans); user-select: text; }
+      .x-field input:focus { outline: none; border-color: #ffe48a; }
+      .x-eye { flex: none; width: 48px; min-height: 48px; border-radius: 14px; border: 2px solid rgba(255,255,255,.3); background: #3d2a58; color: #fff; font-size: 20px; cursor: pointer; }
+      .x-eye[aria-pressed=true] { background: #5a4478; }
+      .x-go { width: 100%; min-height: 60px; margin-top: 4px; border-radius: 18px; border: 3px solid #fff; background-color: #ffc61a; background-image: linear-gradient(#ffe86b, #ffb400); color: #1c0a2e; font: 800 20px/1.1 "Baloo 2", var(--sans); cursor: pointer; box-shadow: 0 6px 0 #a86a00; }
+      .x-go:active { transform: translateY(3px); box-shadow: 0 3px 0 #a86a00; }
+      .x-go:disabled { opacity: .7; cursor: wait; }
+      .x-entry__status { min-height: 20px; margin: 12px 0 0; text-align: center; font: 600 14px/1.35 var(--sans); color: #e8def5; }
+      .x-entry__status.is-err { color: #ff6b81; }
+      .x-entry__status.is-ok { color: #6dffa0; }
+      .x-test { width: 100%; min-height: 54px; margin-top: 18px; border-radius: 18px; border: 3px solid #fff; background: #3a2350; color: #fff; font: 800 18px "Baloo 2", var(--sans); cursor: pointer; }
+      .x-test:hover { background: #4d3168; }
+      .x-alt { min-height: 44px; margin-top: 8px; padding: 0 10px; border: 0; background: none; color: #8fe1ff; font: 600 14px var(--sans); text-decoration: underline; cursor: pointer; }
+      .x-entry__note { margin: 6px 0 0; font: 400 12px/1.4 var(--sans); color: #cbbde0; }
+      /* botão discreto do simulador (canto inferior direito) */
+      .x-simbtn { position: fixed; right: max(4px, env(safe-area-inset-right)); bottom: max(4px, env(safe-area-inset-bottom)); z-index: 40; width: 26px; height: 26px; border: 0; border-radius: 50%; padding: 0; background: rgba(0,0,0,.18); color: #fff; font-size: 13px; line-height: 26px; opacity: .22; cursor: pointer; }
+      .x-simbtn.on { opacity: .55; background: rgba(46,204,113,.45); }
+      #load { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #000; z-index: 70; font: 800 20px "Baloo 2", var(--sans); }
+      #err { position: fixed; left: 8px; right: 8px; bottom: 60px; z-index: 80; background: #a01828; padding: 8px; border-radius: 8px; font-size: 12px; }
+    </style>
+  </head>
+  <body class="is-entry">
+    <div class="x-viewport"><canvas id="gl"></canvas><canvas id="hud"></canvas></div>
+    <button class="x-gear" id="gear" type="button" aria-label="Abrir configurações">⚙</button>
+    <span class="x-dot" id="connDot" title="Desconectado"></span>
+    <div class="x-testbar" id="testbar" role="toolbar" aria-label="Controles de teste">
+      <button type="button" class="b" data-tb="j">J · Comentário</button>
+      <button type="button" class="b" data-tb="p">P · +10 soldados</button>
+      <button type="button" class="b" data-tb="l">L · 50 curtidas</button>
+      <button type="button" class="b" data-tb="u">U · Subir nível</button>
+      <button type="button" class="g" data-tb="1">1 · Rosa</button>
+      <button type="button" class="g" data-tb="2">2 · Perfume</button>
+      <button type="button" class="g" data-tb="3">3 · Confete</button>
+      <button type="button" class="g" data-tb="4">4 · Pistola de dinheiro</button>
+      <button type="button" class="g" data-tb="5">5 · Leão</button>
+      <button type="button" class="g" data-tb="c5">Combo x5</button>
+      <button type="button" class="g" data-tb="c10">Combo x10</button>
+      <button type="button" class="g" data-tb="c15">Combo x15</button>
+      <button type="button" class="g" data-tb="c20">Combo x20</button>
+      <button type="button" class="r" data-tb="b">B · Chefe</button>
+      <button type="button" class="r" data-tb="w">W · Dano na muralha</button>
+      <button type="button" class="r" data-tb="f">F · Muralha cai</button>
+      <button type="button" class="r" data-tb="n">N · Próxima onda</button>
+      <button type="button" class="r" data-tb="a">A · Simulação</button>
+      <button type="button" id="tbHide">▾ teste (esconder/mostrar)</button>
+    </div>
+
+    <aside class="x-panel" id="panel" aria-label="Configurações">
+      <div class="x-panelhead">
+        <h2>Configurações</h2>
+        <button class="x-close" id="closePanel" type="button" aria-label="Fechar">✕</button>
+      </div>
+
+      <h3>Outros jogos</h3>
+      <div class="x-row">
+        <a class="x-btn" href="https://edpbro1984.github.io/guerra-pelo-trono/" style="text-align:center;text-decoration:none">⚔️ Guerra pelo Trono</a>
+        <a class="x-btn" href="https://edpbro1984.github.io/guerra-moderna/" style="text-align:center;text-decoration:none">🪖 Guerra Moderna</a>
+        <a class="x-btn" href="https://edpbro1984.github.io/luna-vs-bolt/" style="text-align:center;text-decoration:none">🤖 Luna vs Bolt</a>
+        <a class="x-btn" href="https://edpbro1984.github.io/guerra-de-cores/" style="text-align:center;text-decoration:none">🎨 Guerra de Cores</a>
+      </div>
+
+      <h3>Presentes recebidos</h3>
+      <div id="ghSum" style="color:#e8def5;line-height:1.5">Nenhum ainda.</div>
+      <div id="ghList" style="max-height:260px;overflow-y:auto;margin-top:8px;font-size:13px;line-height:1.5;color:#e8def5"></div>
+      <p style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" id="ghCsv" style="min-height:40px;padding:0 14px;border-radius:10px;border:0;background:#8fe1ff;color:#1a0b2e;font-weight:700">Baixar planilha</button><button type="button" id="ghClear" style="min-height:40px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff">Apagar histórico</button></p>
+      <h3>Live (Euler Stream)</h3>
+      <div class="x-status" id="euStatus"><i></i><span id="euStatusText">Não conectado</span></div>
+      <button class="x-btn" id="reopenEntry" type="button" style="width:100%">Trocar conta / reconectar</button>
+      <button class="x-btn" id="quitGame" type="button" style="width:100%;margin-top:10px;background:#ff1f3d;color:#fff">Sair do jogo</button>
+
+      <h3 id="tfSec">TikFinity</h3>
+      <div class="x-status" id="status"><i></i><span id="statusText">Desconectado</span></div>
+      <button class="x-btn" id="connectBtn" type="button" style="width:100%">Conectar ao TikFinity</button>
+      <label class="x-check"><input type="checkbox" id="autoRe" checked /> Reconectar automaticamente (a cada 3 s)</label>
+      <label>Endereço WebSocket <input type="text" id="wsUrl" value="ws://localhost:21213/" /></label>
+
+      <h3>Bots e simulador</h3>
+      <label class="x-check"><input type="checkbox" id="botsOn" checked /> Soldados bots (sem nome) quando a live está vazia: até 8, cada jogador de verdade toma o lugar de um</label>
+      <label class="x-check"><input type="checkbox" id="demo" /> Demo automático (espectadores simulados)</label>
+      <p class="x-hint">Bots não entram no ranking nem na força da horda. Atalhos de teclado no modo teste: J comentário, P +10, L curtidas, U subir nível, 1–5 presentes, B chefe, W dano, F muralha cai, N próxima onda, A simulação · S abre/fecha este painel. O 🤖 no canto inferior direito liga o simulador.</p>
+
+      <h3>Som</h3>
+      <label>Volume geral <input type="range" id="vol" min="0" max="100" value="80" /></label>
+      <label class="x-check"><input type="checkbox" id="sfxOn" checked /> Efeitos</label>
+      <label class="x-check"><input type="checkbox" id="musOn" checked /> Música de fundo</label>
+
+      <h3>Tela</h3>
+      <label>Qualidade gráfica
+        <select id="sQ"><option value="auto">Automática (máxima que aguentar)</option><option value="0">Ultra</option><option value="1">Alta</option><option value="2">Média</option><option value="3">Leve</option></select></label>
+      <p class="x-hint" id="sFps"></p>
+      <label class="x-check"><input type="checkbox" id="sCam" checked /> Câmera passeia (180°: penhasco → cânion → penhasco)</label>
+      <label class="x-check"><input type="checkbox" id="sFrente" checked /> Mostrar a muralha de frente no começo de algumas ondas</label>
+
+      <h3>Depuração</h3>
+      <label class="x-check"><input type="checkbox" id="logOn" /> Log de eventos (últimos 20)</label>
+      <div class="x-log" id="log" hidden aria-live="off"><p>Nenhum evento ainda.</p></div>
+
+      <h3>Partida</h3>
+      <div class="x-row">
+        <button class="x-btn x-btn--ghost" id="resetBtn" type="button">Recomeçar do zero</button>
+        <button class="x-btn x-btn--ghost" id="resetRec" type="button">Zerar recorde e patentes</button>
+      </div>
+      <p class="x-hint">As opções ficam salvas neste aparelho.</p>
+
+      <h3>Como usar</h3>
+      <ol>
+        <li>Na tela de entrada, preencha seu @ e a chave do Euler Stream e toque em <b>Conectar à live e começar</b>.</li>
+        <li>No PC, dá para usar o TikFinity (<a href="https://tikfinity.zerody.one" target="_blank" rel="noopener">tikfinity.zerody.one</a>) e clicar em <b>Conectar ao TikFinity</b>.</li>
+        <li>Quem comentar vira soldado. Curtidas atiram e chamam reforços. Presentes disparam as armas pesadas.</li>
+        <li>Inicie a LIVE.</li>
+      </ol>
+    </aside>
+
+    <div class="x-toast" id="toast" role="status" hidden></div>
+
+    <div class="x-entry" id="entry" role="dialog" aria-modal="true" aria-labelledby="entryTitle">
+      <div class="x-entry__inner">
+        <h1 id="entryTitle"><span class="x-em">🧱</span> <span class="x-grad">DEFESA DA MURALHA</span> <span class="x-em">🪖</span></h1>
+        <p class="x-entry__sub">A live inteira defende a muralha contra hordas de zumbis. Comente para virar soldado; curtidas atiram e chamam reforços.</p>
+        <form class="x-card" id="entryForm" autocomplete="off">
+          <label>Seu @ do TikTok
+            <span class="x-field"><input type="text" id="euUser" placeholder="seu_usuario" autocapitalize="off" spellcheck="false" /></span>
+          </label>
+          <label>Chave da API do Euler Stream
+            <span class="x-field"><input type="password" id="euKey" placeholder="euler_..." autocapitalize="off" spellcheck="false" /><button class="x-eye" id="eye" type="button" aria-label="Mostrar chave" aria-pressed="false">👁</button></span>
+          </label>
+          <button class="x-go" id="euGo" type="submit">🔗 Conectar à live e começar</button>
+          <p class="x-entry__status" id="entryStatus" role="status"></p>
+        </form>
+        <button class="x-test" id="justTest" type="button">▶ Só testar (sem live)</button>
+        <button class="x-alt" id="useTf" type="button">Usar TikFinity em vez disso</button>
+        <p class="x-entry__note">Seu @ e a chave ficam salvos só neste aparelho.</p>
+      </div>
+    </div>
+    <button type="button" class="x-simbtn" id="simBtn" title="Simulador de usuários (liga/desliga)" aria-label="Simulador de usuários">🤖</button>
+    <div id="load">⏳ Carregando a muralha…</div><div id="err" hidden></div>
+    <script>window.addEventListener('error',function(e){var b=document.getElementById('err');if(b){b.hidden=false;b.textContent='Erro: '+(e.message||e);}});</script>
+    <script type="module">import * as THREE from './js/three.module.min.js?v=1'; window.THREE = THREE; window.dispatchEvent(new Event('three-ready'));</script>
+    <script src="js/audio.js?v=1"></script>
+    <script src="js/scene.js?v=1"></script>
+    <script src="js/game.js?v=1"></script>
+    <script src="js/hud.js?v=1"></script>
+    <script src="js/live.js?v=1"></script>
+    <script>if("serviceWorker" in navigator && location.protocol === "https:"){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js?v=1",{scope:"./"}).catch(function(){});});}</script>
+  </body>
+</html>
